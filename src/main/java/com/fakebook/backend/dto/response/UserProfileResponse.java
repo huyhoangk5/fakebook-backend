@@ -1,6 +1,7 @@
 package com.fakebook.backend.dto.response;
 
 import com.fakebook.backend.entity.Gender;
+import com.fakebook.backend.entity.PrivacyStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -26,6 +27,6 @@ public class UserProfileResponse {
     private String address;
     private String occupation;
     private String education;
-    private boolean isPrivate;
-    private boolean isOwnProfile; // Để frontend biết có hiện nút chỉnh sửa hay không
+    private PrivacyStatus privacyStatus;
+    private boolean ownAccount;
 }

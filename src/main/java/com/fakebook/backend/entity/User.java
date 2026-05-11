@@ -55,7 +55,8 @@ public class User {
     private String education;
 
     @Builder.Default
-    private boolean isPrivate = false;
+    @Enumerated(EnumType.STRING)
+    private PrivacyStatus privacyStatus = PrivacyStatus.PUBLIC;
 
     @Builder.Default
     private boolean isActive = true;
