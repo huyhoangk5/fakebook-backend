@@ -85,6 +85,7 @@ public class AuthServiceImpl implements AuthService {
                 .refreshToken(refreshToken.getToken())
                 .username(user.getUsername())
                 .fullName(user.getFullName())
+                .avatarUrl(user.getAvatarUrl())
                 .build();
     }
 
@@ -102,6 +103,7 @@ public class AuthServiceImpl implements AuthService {
                             .refreshToken(refreshToken)
                             .username(user.getUsername())
                             .fullName(user.getFullName())
+                            .avatarUrl(user.getAvatarUrl())
                             .build();
                 })
                 .orElseThrow(() -> new RuntimeException("Refresh token không hợp lệ"));

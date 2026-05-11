@@ -14,4 +14,5 @@ public class AuthResponse {
     private String refreshToken;
     private String username;
     private String fullName;
+    private String avatarUrl;
 }
