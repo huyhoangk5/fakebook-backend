@@ -10,4 +10,6 @@ public class CreatePostRequest {
     private String content;
     private List<String> mediaUrls;
     private PrivacyStatus privacyStatus;
+    private String feeling;
+    private List<Long> mentionedUserIds;
 }

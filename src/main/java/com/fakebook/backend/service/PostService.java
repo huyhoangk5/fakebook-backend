@@ -15,4 +15,9 @@ public interface PostService {
     PostResponse updatePost(Long postId, CreatePostRequest request);
     PostResponse toggleSavePost(Long postId);
     List<PostResponse> getSavedPosts();
+    PostResponse sharePost(Long postId, CreatePostRequest request);
+    List<PostResponse> searchPosts(String query);
+    PostResponse getPostById(Long id);
+    List<com.fakebook.backend.dto.response.ReactionResponse> getReactions(Long postId);
+    List<com.fakebook.backend.dto.response.UserResponse> getShares(Long postId);
 }

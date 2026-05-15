@@ -48,7 +48,13 @@ public class PostServiceImpl implements PostService {
                 .mediaUrls(request.getMediaUrls())
                 .user(user)
                 .privacyStatus(request.getPrivacyStatus() != null ? request.getPrivacyStatus() : user.getPrivacyStatus())
+                .feeling(request.getFeeling())
                 .build();
+
+        if (request.getMentionedUserIds() != null && !request.getMentionedUserIds().isEmpty()) {
+            List<User> mentions = userRepository.findAllById(request.getMentionedUserIds());
+            post.setMentionedUsers(mentions);
+        }
 
         Post savedPost = postRepository.save(post);
         return mapToResponse(savedPost);
@@ -56,7 +62,16 @@ public class PostServiceImpl implements PostService {
 
     @Override
     public List<PostResponse> getAllPosts() {
-        return postRepository.findAllByOrderByCreatedAtDesc()
+        String currentUsername = SecurityUtils.getCurrentUserUsername();
+        if (currentUsername == null) {
+            return postRepository.findAllByOrderByCreatedAtDesc()
+                    .stream()
+                    .filter(p -> p.getPrivacyStatus() == PrivacyStatus.PUBLIC)
+                    .map(this::mapToResponse)
+                    .collect(Collectors.toList());
+        }
+        User currentUser = userRepository.findByUsername(currentUsername).orElseThrow();
+        return postRepository.findFeedPosts(currentUser)
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
@@ -64,10 +79,19 @@ public class PostServiceImpl implements PostService {
 
     @Override
     public List<PostResponse> getUserPosts(String username) {
-        User user = userRepository.findByUsername(username)
+        User targetUser = userRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("User not found"));
         
-        return postRepository.findByUserOrderByCreatedAtDesc(user)
+        String currentUsername = SecurityUtils.getCurrentUserUsername();
+        if (currentUsername == null) {
+            return postRepository.findPublicUserPostsWithMentions(targetUser)
+                    .stream()
+                    .map(this::mapToResponse)
+                    .collect(Collectors.toList());
+        }
+
+        User currentUser = userRepository.findByUsername(currentUsername).orElseThrow();
+        return postRepository.findUserPostsWithPrivacy(targetUser, currentUser)
                 .stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
@@ -168,6 +192,24 @@ public class PostServiceImpl implements PostService {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    @Transactional
+    public PostResponse sharePost(Long postId, CreatePostRequest request) {
+        String currentUsername = SecurityUtils.getCurrentUserUsername();
+        User user = userRepository.findByUsername(currentUsername).orElseThrow();
+        Post originalPost = postRepository.findById(postId).orElseThrow();
+
+        Post sharedPost = Post.builder()
+                .content(request.getContent())
+                .user(user)
+                .privacyStatus(request.getPrivacyStatus() != null ? request.getPrivacyStatus() : PrivacyStatus.PUBLIC)
+                .sharedPost(originalPost)
+                .build();
+
+        Post savedPost = postRepository.save(sharedPost);
+        return mapToResponse(savedPost);
+    }
+
     private PostResponse mapToResponse(Post post) {
         String currentUsername = SecurityUtils.getCurrentUserUsername();
         boolean isLiked = false;
@@ -203,10 +245,65 @@ public class PostServiceImpl implements PostService {
                 .createdAt(post.getCreatedAt())
                 .likeCount((int) postReactionRepository.countByPost(post))
                 .commentCount((int) commentRepository.countByPostId(post.getId()))
+                .shareCount((int) postRepository.countBySharedPost(post))
                 .isLiked(isLiked)
                 .isSaved(isSaved)
                 .reactionType(reactionType != null ? reactionType.name() : null)
                 .topReactionTypes(topReactionTypes)
+                .sharedPost(post.getSharedPost() != null ? mapToResponse(post.getSharedPost()) : null)
+                .feeling(post.getFeeling())
+                .mentionedUsers(post.getMentionedUsers() != null ? post.getMentionedUsers().stream()
+                        .map(u -> com.fakebook.backend.dto.response.UserResponse.builder()
+                                .id(u.getId())
+                                .username(u.getUsername())
+                                .fullName(u.getFullName())
+                                .avatarUrl(u.getAvatarUrl())
+                                .build())
+                        .collect(Collectors.toList()) : List.of())
                 .build();
+    }
+
+    @Override
+    public List<PostResponse> searchPosts(String query) {
+        String currentUsername = SecurityUtils.getCurrentUserUsername();
+        User currentUser = userRepository.findByUsername(currentUsername).orElseThrow();
+        
+        return postRepository.searchPostsWithPrivacy(query, currentUser)
+                .stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public PostResponse getPostById(Long id) {
+        Post post = postRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Bài viết không tồn tại"));
+        return mapToResponse(post);
+    }
+
+    @Override
+    public List<com.fakebook.backend.dto.response.ReactionResponse> getReactions(Long postId) {
+        return postReactionRepository.findByPostId(postId)
+                .stream()
+                .map(r -> com.fakebook.backend.dto.response.ReactionResponse.builder()
+                        .username(r.getUser().getUsername())
+                        .fullName(r.getUser().getFullName())
+                        .avatarUrl(r.getUser().getAvatarUrl())
+                        .type(r.getType())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<com.fakebook.backend.dto.response.UserResponse> getShares(Long postId) {
+        return postRepository.findBySharedPostIdOrderByCreatedAtDesc(postId)
+                .stream()
+                .map(p -> com.fakebook.backend.dto.response.UserResponse.builder()
+                        .id(p.getUser().getId())
+                        .username(p.getUser().getUsername())
+                        .fullName(p.getUser().getFullName())
+                        .avatarUrl(p.getUser().getAvatarUrl())
+                        .build())
+                .collect(Collectors.toList());
     }
 }

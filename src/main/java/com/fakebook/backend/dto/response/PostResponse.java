@@ -25,6 +25,8 @@ public class PostResponse {
     private int likeCount = 0;
     @Builder.Default
     private int commentCount = 0;
+    @Builder.Default
+    private int shareCount = 0;
 
     // Dùng @JsonProperty để Jackson serialize đúng tên (tránh Lombok bỏ prefix "is")
     @JsonProperty("isLiked")
@@ -38,4 +40,7 @@ public class PostResponse {
     private boolean isSaved = false;
 
     private List<String> topReactionTypes;
+    private PostResponse sharedPost;
+    private String feeling;
+    private List<UserResponse> mentionedUsers;
 }

@@ -30,7 +30,7 @@ public class User {
     @Column(unique = true, length = 100)
     private String email;
 
-    @Column(unique = true, length = 20)
+    @Column(length = 20)
     private String phone;
 
     @Column(nullable = false, length = 100)
@@ -57,6 +57,9 @@ public class User {
     @Builder.Default
     @Enumerated(EnumType.STRING)
     private PrivacyStatus privacyStatus = PrivacyStatus.PUBLIC;
+
+    @Builder.Default
+    private boolean isPrivate = false;
 
     @Builder.Default
     private boolean isActive = true;

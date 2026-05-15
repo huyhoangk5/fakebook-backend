@@ -8,4 +8,6 @@ public interface UserService {
     UserProfileResponse updateProfile(UpdateProfileRequest request);
     void updateAvatar(String avatarUrl);
     void updateCover(String coverUrl);
+    java.util.List<com.fakebook.backend.dto.response.UserResponse> getSuggestions();
+    java.util.List<com.fakebook.backend.dto.response.UserResponse> searchUsers(String query);
 }

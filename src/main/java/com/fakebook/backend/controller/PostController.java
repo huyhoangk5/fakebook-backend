@@ -44,6 +44,14 @@ public class PostController {
                 .build();
     }
 
+    @GetMapping("/{id}")
+    public ApiResponse<PostResponse> getPostById(@PathVariable Long id) {
+        return ApiResponse.<PostResponse>builder()
+                .success(true)
+                .data(postService.getPostById(id))
+                .build();
+    }
+
     @GetMapping("/user/{username}")
     public ApiResponse<List<PostResponse>> getUserPosts(@PathVariable String username) {
         return ApiResponse.<List<PostResponse>>builder()
@@ -87,6 +95,38 @@ public class PostController {
         return ApiResponse.<List<PostResponse>>builder()
                 .success(true)
                 .data(postService.getSavedPosts())
+                .build();
+    }
+    @PostMapping("/{id}/share")
+    public ApiResponse<PostResponse> sharePost(@PathVariable Long id, @RequestBody CreatePostRequest request) {
+        return ApiResponse.<PostResponse>builder()
+                .success(true)
+                .message("Chia sẻ bài viết thành công")
+                .data(postService.sharePost(id, request))
+                .build();
+    }
+
+    @GetMapping("/search")
+    public ApiResponse<List<PostResponse>> searchPosts(@RequestParam String q) {
+        return ApiResponse.<List<PostResponse>>builder()
+                .success(true)
+                .message("Tìm kiếm bài viết thành công")
+                .data(postService.searchPosts(q))
+                .build();
+    }
+    @GetMapping("/{id}/reactions")
+    public ApiResponse<List<com.fakebook.backend.dto.response.ReactionResponse>> getReactions(@PathVariable Long id) {
+        return ApiResponse.<List<com.fakebook.backend.dto.response.ReactionResponse>>builder()
+                .success(true)
+                .data(postService.getReactions(id))
+                .build();
+    }
+
+    @GetMapping("/{id}/shares")
+    public ApiResponse<List<com.fakebook.backend.dto.response.UserResponse>> getShares(@PathVariable Long id) {
+        return ApiResponse.<List<com.fakebook.backend.dto.response.UserResponse>>builder()
+                .success(true)
+                .data(postService.getShares(id))
                 .build();
     }
 }

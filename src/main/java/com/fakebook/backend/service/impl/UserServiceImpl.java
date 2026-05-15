@@ -16,6 +16,9 @@ public class UserServiceImpl implements UserService {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private com.fakebook.backend.repository.FriendshipRepository friendshipRepository;
+
     @Override
     public UserProfileResponse getProfile(String username) {
         User user = userRepository.findByUsername(username)
@@ -27,6 +30,22 @@ public class UserServiceImpl implements UserService {
 
         boolean isOwn = user.getUsername().trim().equalsIgnoreCase(currentUsername != null ? currentUsername.trim() : "");
         System.out.println("DEBUG: Final Comparison Result = " + isOwn);
+
+        String friendshipStatus = "NONE";
+        if (currentUsername != null && !isOwn) {
+            User currentUser = userRepository.findByUsername(currentUsername).orElse(null);
+            if (currentUser != null) {
+                com.fakebook.backend.entity.Friendship friendship = friendshipRepository.findFriendshipBetweenUsers(currentUser, user).orElse(null);
+                if (friendship != null) {
+                    if (friendship.getStatus() == com.fakebook.backend.entity.FriendshipStatus.ACCEPTED) friendshipStatus = "FRIENDS";
+                    else if (friendship.getStatus() == com.fakebook.backend.entity.FriendshipStatus.BLOCKED) {
+                        friendshipStatus = friendship.getActionUser().getId().equals(currentUser.getId()) ? "YOU_BLOCKED" : "THEY_BLOCKED";
+                    } else if (friendship.getStatus() == com.fakebook.backend.entity.FriendshipStatus.PENDING) {
+                        friendshipStatus = friendship.getActionUser().getId().equals(currentUser.getId()) ? "REQUEST_SENT" : "REQUEST_RECEIVED";
+                    }
+                }
+            }
+        }
 
         return UserProfileResponse.builder()
                 .id(user.getId())
@@ -44,6 +63,8 @@ public class UserServiceImpl implements UserService {
                 .education(user.getEducation())
                 .privacyStatus(user.getPrivacyStatus())
                 .ownAccount(isOwn)
+                .friendshipStatus(friendshipStatus)
+                .friendCount(friendshipRepository.countFriends(user.getId()))
                 .build();
     }
 
@@ -83,5 +104,35 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findByUsername(currentUsername).orElseThrow();
         user.setCoverUrl(coverUrl);
         userRepository.save(user);
+    }
+
+    @Override
+    public java.util.List<com.fakebook.backend.dto.response.UserResponse> getSuggestions() {
+        String currentUsername = SecurityUtils.getCurrentUserUsername();
+        User currentUser = userRepository.findByUsername(currentUsername).orElseThrow();
+        
+        return userRepository.findSuggestions(currentUser.getId(), org.springframework.data.domain.PageRequest.of(0, 10))
+                .stream()
+                .map(u -> com.fakebook.backend.dto.response.UserResponse.builder()
+                        .id(u.getId())
+                        .username(u.getUsername())
+                        .fullName(u.getFullName())
+                        .avatarUrl(u.getAvatarUrl())
+                        .build())
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Override
+    public java.util.List<com.fakebook.backend.dto.response.UserResponse> searchUsers(String query) {
+        return userRepository.findByFullNameContainingIgnoreCaseOrUsernameContainingIgnoreCase(query, query)
+                .stream()
+                .limit(20)
+                .map(u -> com.fakebook.backend.dto.response.UserResponse.builder()
+                        .id(u.getId())
+                        .username(u.getUsername())
+                        .fullName(u.getFullName())
+                        .avatarUrl(u.getAvatarUrl())
+                        .build())
+                .collect(java.util.stream.Collectors.toList());
     }
 }

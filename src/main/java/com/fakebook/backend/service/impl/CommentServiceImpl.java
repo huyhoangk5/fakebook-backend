@@ -29,10 +29,16 @@ public class CommentServiceImpl implements CommentService {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private FriendshipRepository friendshipRepository;
+
     @Override
     public List<CommentResponse> getCommentsByPost(Long postId) {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new RuntimeException("Post not found"));
+        
+        checkPostPrivacy(post);
+
         return commentRepository.findByPostAndParentIsNullOrderByCreatedAtAsc(post)
                 .stream()
                 .map(this::mapToResponse)
@@ -48,6 +54,8 @@ public class CommentServiceImpl implements CommentService {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new RuntimeException("Post not found"));
 
+        checkPostPrivacy(post);
+
         Comment parent = null;
         if (request.getParentId() != null) {
             parent = commentRepository.findById(request.getParentId())
@@ -61,7 +69,33 @@ public class CommentServiceImpl implements CommentService {
                 .parent(parent)
                 .build();
 
+        if (request.getMentionedUserIds() != null && !request.getMentionedUserIds().isEmpty()) {
+            List<User> mentions = userRepository.findAllById(request.getMentionedUserIds());
+            comment.setMentionedUsers(mentions);
+        }
+
         return mapToResponse(commentRepository.save(comment));
+    }
+
+    private void checkPostPrivacy(Post post) {
+        if (post.getPrivacyStatus() == PrivacyStatus.PUBLIC) return;
+        
+        String currentUsername = SecurityUtils.getCurrentUserUsername();
+        if (currentUsername == null) throw new RuntimeException("Unauthorized");
+        
+        User currentUser = userRepository.findByUsername(currentUsername).orElseThrow();
+        if (post.getUser().getId().equals(currentUser.getId())) return;
+        
+        if (post.getPrivacyStatus() == PrivacyStatus.PRIVATE) {
+            throw new RuntimeException("This post is private");
+        }
+        
+        if (post.getPrivacyStatus() == PrivacyStatus.FRIENDS) {
+            boolean areFriends = friendshipRepository.areFriends(post.getUser(), currentUser, FriendshipStatus.ACCEPTED);
+            if (!areFriends) {
+                throw new RuntimeException("Only friends can see this post");
+            }
+        }
     }
 
     @Override
@@ -155,6 +189,8 @@ public class CommentServiceImpl implements CommentService {
                 .content(comment.getContent())
                 .postId(comment.getPost().getId())
                 .parentId(comment.getParent() != null ? comment.getParent().getId() : null)
+                .parentUsername(comment.getParent() != null ? comment.getParent().getUser().getUsername() : null)
+                .parentFullName(comment.getParent() != null ? comment.getParent().getUser().getFullName() : null)
                 .userId(comment.getUser().getId())
                 .username(comment.getUser().getUsername())
                 .userFullName(comment.getUser().getFullName())
@@ -166,6 +202,14 @@ public class CommentServiceImpl implements CommentService {
                 .replies(replies)
                 .createdAt(comment.getCreatedAt())
                 .updatedAt(comment.getUpdatedAt())
+                .mentionedUsers(comment.getMentionedUsers() != null ? comment.getMentionedUsers().stream()
+                        .map(u -> com.fakebook.backend.dto.response.UserResponse.builder()
+                                .id(u.getId())
+                                .username(u.getUsername())
+                                .fullName(u.getFullName())
+                                .avatarUrl(u.getAvatarUrl())
+                                .build())
+                        .collect(Collectors.toList()) : List.of())
                 .build();
     }
 }

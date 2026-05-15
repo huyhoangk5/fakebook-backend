@@ -21,4 +21,6 @@ public interface PostReactionRepository extends JpaRepository<PostReaction, Long
 
     @Query("SELECT DISTINCT r.type FROM PostReaction r WHERE r.post.id = :postId")
     List<ReactionType> findDistinctReactionTypesByPostId(@Param("postId") Long postId);
+
+    List<PostReaction> findByPostId(Long postId);
 }

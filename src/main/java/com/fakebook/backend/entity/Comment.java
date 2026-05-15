@@ -46,6 +46,15 @@ public class Comment {
     @Builder.Default
     private List<CommentReaction> reactions = new ArrayList<>();
 
+    @ManyToMany
+    @JoinTable(
+        name = "comment_mentions",
+        joinColumns = @JoinColumn(name = "comment_id"),
+        inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    @Builder.Default
+    private List<User> mentionedUsers = new ArrayList<>();
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;

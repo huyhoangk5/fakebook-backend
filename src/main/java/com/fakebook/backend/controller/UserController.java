@@ -71,4 +71,22 @@ public class UserController {
                 .data(fileUrl)
                 .build();
     }
+
+    @GetMapping("/suggestions")
+    public com.fakebook.backend.dto.ApiResponse<java.util.List<com.fakebook.backend.dto.response.UserResponse>> getSuggestions() {
+        return com.fakebook.backend.dto.ApiResponse.<java.util.List<com.fakebook.backend.dto.response.UserResponse>>builder()
+                .success(true)
+                .message("Lấy danh sách gợi ý thành công")
+                .data(userService.getSuggestions())
+                .build();
+    }
+
+    @GetMapping("/search")
+    public com.fakebook.backend.dto.ApiResponse<java.util.List<com.fakebook.backend.dto.response.UserResponse>> searchUsers(@RequestParam String q) {
+        return com.fakebook.backend.dto.ApiResponse.<java.util.List<com.fakebook.backend.dto.response.UserResponse>>builder()
+                .success(true)
+                .message("Tìm kiếm người dùng thành công")
+                .data(userService.searchUsers(q))
+                .build();
+    }
 }

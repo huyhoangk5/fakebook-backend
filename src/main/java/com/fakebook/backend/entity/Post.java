@@ -41,6 +41,22 @@ public class Post {
     @Builder.Default
     private PrivacyStatus privacyStatus = PrivacyStatus.PUBLIC;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "shared_post_id")
+    private Post sharedPost;
+
+    @Column(name = "feeling")
+    private String feeling;
+
+    @ManyToMany
+    @JoinTable(
+        name = "post_mentions",
+        joinColumns = @JoinColumn(name = "post_id"),
+        inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    @Builder.Default
+    private List<User> mentionedUsers = new ArrayList<>();
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime createdAt;

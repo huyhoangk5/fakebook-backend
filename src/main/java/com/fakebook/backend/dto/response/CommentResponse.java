@@ -14,6 +14,8 @@ public class CommentResponse {
     private String content;
     private Long postId;
     private Long parentId;
+    private String parentUsername;
+    private String parentFullName;
 
     // Author info
     private Long userId;
@@ -36,4 +38,5 @@ public class CommentResponse {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private List<UserResponse> mentionedUsers;
 }

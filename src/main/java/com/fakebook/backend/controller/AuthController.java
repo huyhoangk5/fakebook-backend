@@ -48,4 +48,12 @@ public class AuthController {
                 .data(authService.refreshToken(token))
                 .build();
     }
+
+    @org.springframework.web.bind.annotation.GetMapping("/me")
+    public ApiResponse<AuthResponse> getMe() {
+        return ApiResponse.<AuthResponse>builder()
+                .success(true)
+                .data(authService.getCurrentUser())
+                .build();
+    }
 }

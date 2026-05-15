@@ -43,18 +43,26 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         if (userRepository.existsByUsername(request.getUsername())) {
-            throw new RuntimeException("Username đã tồn tại");
+            throw new RuntimeException("Tên đăng nhập này đã được sử dụng");
         }
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new RuntimeException("Email đã tồn tại");
+        
+        String email = request.getEmail();
+        if (email != null && email.trim().isEmpty()) email = null;
+        if (email != null && userRepository.existsByEmail(email)) {
+            throw new RuntimeException("Email này đã được sử dụng");
         }
+
+        String phone = request.getPhone();
+        if (phone != null && phone.trim().isEmpty()) phone = null;
+        // Phone is no longer unique in the entity, but if we want to enforce it we can check here.
+        // For now, let's just make it null if empty.
 
         User user = User.builder()
                 .username(request.getUsername())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName())
-                .email(request.getEmail())
-                .phone(request.getPhone())
+                .email(email)
+                .phone(phone)
                 .gender(request.getGender())
                 .build();
 
@@ -83,6 +91,7 @@ public class AuthServiceImpl implements AuthService {
         return AuthResponse.builder()
                 .token(jwtToken)
                 .refreshToken(refreshToken.getToken())
+                .id(user.getId())
                 .username(user.getUsername())
                 .fullName(user.getFullName())
                 .avatarUrl(user.getAvatarUrl())
@@ -101,11 +110,25 @@ public class AuthServiceImpl implements AuthService {
                     return AuthResponse.builder()
                             .token(token)
                             .refreshToken(refreshToken)
+                            .id(user.getId())
                             .username(user.getUsername())
                             .fullName(user.getFullName())
                             .avatarUrl(user.getAvatarUrl())
                             .build();
                 })
                 .orElseThrow(() -> new RuntimeException("Refresh token không hợp lệ"));
+    }
+
+    @Override
+    public AuthResponse getCurrentUser() {
+        String username = com.fakebook.backend.util.SecurityUtils.getCurrentUserUsername();
+        if (username == null) throw new RuntimeException("Chưa đăng nhập");
+        User user = userRepository.findByUsername(username).orElseThrow();
+        return AuthResponse.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .fullName(user.getFullName())
+                .avatarUrl(user.getAvatarUrl())
+                .build();
     }
 }

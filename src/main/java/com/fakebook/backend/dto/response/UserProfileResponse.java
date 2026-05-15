@@ -29,4 +29,6 @@ public class UserProfileResponse {
     private String education;
     private PrivacyStatus privacyStatus;
     private boolean ownAccount;
+    private String friendshipStatus;
+    private long friendCount;
 }
