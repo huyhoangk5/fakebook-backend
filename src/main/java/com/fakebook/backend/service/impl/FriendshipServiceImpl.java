@@ -25,6 +25,9 @@ public class FriendshipServiceImpl implements FriendshipService {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private com.fakebook.backend.service.NotificationService notificationService;
+
     @Override
     @Transactional
     public void sendFriendRequest(Long friendId) {
@@ -58,6 +61,7 @@ public class FriendshipServiceImpl implements FriendshipService {
                 .build();
 
         friendshipRepository.save(friendship);
+        notificationService.sendFriendRequestNotification(friend.getUsername());
     }
 
     @Override
@@ -194,10 +198,18 @@ public class FriendshipServiceImpl implements FriendshipService {
 
         List<Friendship> friendships = friendshipRepository.findAllByUserAndStatus(user, FriendshipStatus.ACCEPTED);
         
+        List<Long> currentUserFriendIds = SecurityUtils.getCurrentUserUsername() != null ? friendshipRepository.findFriendIds(getCurrentUser().getId()) : new java.util.ArrayList<>();
+
         return friendships.stream()
                 .map(f -> {
                     User friend = f.getUser().getId().equals(userId) ? f.getFriend() : f.getUser();
-                    return mapToUserResponse(friend);
+                    UserResponse resp = mapToUserResponse(friend);
+                    if (!currentUserFriendIds.isEmpty() && !friend.getId().equals(getCurrentUser().getId())) {
+                        List<Long> targetFriendIds = friendshipRepository.findFriendIds(friend.getId());
+                        long mutualCount = targetFriendIds.stream().filter(currentUserFriendIds::contains).count();
+                        resp.setMutualFriends(mutualCount);
+                    }
+                    return resp;
                 })
                 .collect(Collectors.toList());
     }

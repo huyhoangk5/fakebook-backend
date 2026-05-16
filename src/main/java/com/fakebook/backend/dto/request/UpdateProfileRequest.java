@@ -15,5 +15,7 @@ public class UpdateProfileRequest {
     private String address;
     private String occupation;
     private String education;
+    private String relationshipStatus;
+    private String hobbies;
     private PrivacyStatus privacyStatus;
 }

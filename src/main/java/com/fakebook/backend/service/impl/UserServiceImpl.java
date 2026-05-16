@@ -61,6 +61,8 @@ public class UserServiceImpl implements UserService {
                 .address(user.getAddress())
                 .occupation(user.getOccupation())
                 .education(user.getEducation())
+                .relationshipStatus(user.getRelationshipStatus())
+                .hobbies(user.getHobbies())
                 .privacyStatus(user.getPrivacyStatus())
                 .ownAccount(isOwn)
                 .friendshipStatus(friendshipStatus)
@@ -81,6 +83,8 @@ public class UserServiceImpl implements UserService {
         if (request.getAddress() != null) user.setAddress(request.getAddress());
         if (request.getOccupation() != null) user.setOccupation(request.getOccupation());
         if (request.getEducation() != null) user.setEducation(request.getEducation());
+        if (request.getRelationshipStatus() != null) user.setRelationshipStatus(request.getRelationshipStatus());
+        if (request.getHobbies() != null) user.setHobbies(request.getHobbies());
         if (request.getPrivacyStatus() != null) user.setPrivacyStatus(request.getPrivacyStatus());
 
         userRepository.save(user);

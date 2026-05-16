@@ -53,6 +53,8 @@ public class User {
     private String address;
     private String occupation;
     private String education;
+    private String relationshipStatus;
+    private String hobbies;
 
     @Builder.Default
     @Enumerated(EnumType.STRING)
