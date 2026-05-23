@@ -5,7 +5,9 @@ import com.fakebook.backend.dto.request.SendMessageRequest;
 import com.fakebook.backend.dto.response.ApiResponse;
 import com.fakebook.backend.dto.response.ConversationResponse;
 import com.fakebook.backend.dto.response.MessageResponse;
+import com.fakebook.backend.entity.ConversationMember;
 import com.fakebook.backend.entity.User;
+import com.fakebook.backend.repository.ConversationMemberRepository;
 import com.fakebook.backend.repository.UserRepository;
 import com.fakebook.backend.service.ChatService;
 import com.fakebook.backend.util.SecurityUtils;
@@ -13,7 +15,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/chat")
@@ -22,6 +27,8 @@ public class ChatController {
 
     private final ChatService chatService;
     private final UserRepository userRepository;
+    private final ConversationMemberRepository memberRepository;
+    private final SimpMessagingTemplate messagingTemplate;
 
     @GetMapping("/conversations")
     public ApiResponse<Page<ConversationResponse>> getConversations(
@@ -57,14 +64,29 @@ public class ChatController {
     @PostMapping("/conversations/{id}/messages")
     public ApiResponse<MessageResponse> sendMessage(@PathVariable Long id, @RequestBody SendMessageRequest request) {
         User currentUser = getCurrentUser();
-        return ApiResponse.success(chatService.sendMessage(
+        MessageResponse messageResponse = chatService.sendMessage(
                 id,
                 currentUser.getId(),
                 request.getContent(),
                 request.getMediaUrl(),
                 request.getMediaType(),
                 request.getMessageType()
-        ));
+        );
+
+        // Broadcast to other members
+        List<ConversationMember> members = memberRepository.findByConversationId(id);
+        for (ConversationMember member : members) {
+            String memberUsername = member.getUser().getUsername();
+            if (!memberUsername.equals(currentUser.getUsername())) {
+                messagingTemplate.convertAndSendToUser(
+                        memberUsername,
+                        "/queue/messages",
+                        messageResponse
+                );
+            }
+        }
+
+        return ApiResponse.success(messageResponse);
     }
 
     @PutMapping("/conversations/{id}/read")

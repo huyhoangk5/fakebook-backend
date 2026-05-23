@@ -2,6 +2,7 @@ package com.fakebook.backend.dto.response;
 
 import com.fakebook.backend.entity.MediaType;
 import com.fakebook.backend.entity.MessageType;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -19,7 +20,10 @@ public class MessageResponse {
     private String mediaUrl;
     private MediaType mediaType;
     private MessageType messageType;
+    @JsonProperty("isRecalled")
     private boolean isRecalled;
     private LocalDateTime createdAt;
+    
+    @JsonProperty("isRead")
     private boolean isRead;
 }

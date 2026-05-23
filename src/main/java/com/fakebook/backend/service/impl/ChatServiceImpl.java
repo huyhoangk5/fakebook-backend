@@ -69,11 +69,11 @@ public class ChatServiceImpl implements ChatService {
                 .name(name)
                 .creator(creator)
                 .build();
-        conversation = conversationRepository.save(conversation);
+        final Conversation savedConversation = conversationRepository.save(conversation);
 
         // Add creator
         memberRepository.save(ConversationMember.builder()
-                .conversation(conversation)
+                .conversation(savedConversation)
                 .user(creator)
                 .role(MemberRole.OWNER)
                 .build());
@@ -83,14 +83,14 @@ public class ChatServiceImpl implements ChatService {
             if (memberId.equals(creatorId)) continue;
             userRepository.findById(memberId).ifPresent(user -> {
                 memberRepository.save(ConversationMember.builder()
-                        .conversation(conversation)
+                        .conversation(savedConversation)
                         .user(user)
                         .role(MemberRole.MEMBER)
                         .build());
             });
         }
 
-        return mapToConversationResponse(conversation, creatorId);
+        return mapToConversationResponse(savedConversation, creatorId);
     }
 
     @Override

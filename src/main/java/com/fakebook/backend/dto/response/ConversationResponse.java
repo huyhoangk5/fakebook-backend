@@ -1,6 +1,7 @@
 package com.fakebook.backend.dto.response;
 
 import com.fakebook.backend.entity.ConversationType;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -19,5 +20,7 @@ public class ConversationResponse {
     private String lastMessageContent;
     private LocalDateTime lastMessageAt;
     private Long unreadCount;
+    
+    @JsonProperty("isOnline")
     private boolean isOnline; // For private chats
 }
